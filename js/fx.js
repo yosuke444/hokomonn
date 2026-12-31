@@ -52,6 +52,15 @@ export function buyBurst(e) { const [x, y] = mid(e); top.ring(x, y, 260, '#FFCB1
 export function wearPuff(e) { const [x, y] = mid(e), r = e.getBoundingClientRect().height * .34; top.ring(x, y, r * 1.5, '#FFFFFF'); for (let i = 0; i < (calm ? 6 : 26); i++) { const a = i / 26 * 6.283; top.add({ x: x + Math.cos(a) * r * .55, y: y + Math.sin(a) * r * .75, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210, k: i % 2 ? 's' : 'c', c: pick(COL), s: rnd(5, 10), drag: .93, life: rnd(.4, .8), shrink: 1, vr: 6 }); } sfx('wear'); }
 export function destBurst(x, y) { top.ring(x, y, 130, '#FF4F6D', .28); top.ring(x, y, 80, '#FFCB1F', .36); setTimeout(() => top.burst(x, y, 34, 330), 290); sfx('dest'); buzz([0, 280, 40]); }
 
+// 閉じていた間の歩数が入るとき: 数字が駆け上がり、コインが噴き出す【仮】
+export async function welcomeSteps(n) {
+  const e = document.getElementById('welcome'), b = e.querySelector('b'); e.hidden = false; e.classList.remove('bye'); b.textContent = '+0'; sfx('mode');
+  const [x, y] = mid(e.querySelector('div')), T = calm ? 1 : 1300, t0 = performance.now(); let last = 0;
+  await new Promise(r => { const f = t => { const u = Math.min(1, (t - t0) / T), v = Math.round(n * (1 - (1 - u) ** 3)); b.textContent = '+' + v.toLocaleString(); if (t - last > 90) { last = t; sfx('coin'); if (!calm) for (let i = 0; i < 6; i++) top.add({ x: x + rnd(-90, 90), y, vx: rnd(-330, 330), vy: rnd(-820, -380), g: 1150, k: 'coin', c: '#FFB800', s: rnd(8, 14), sp: rnd(8, 16), life: rnd(1, 1.6) }); } u < 1 ? requestAnimationFrame(f) : r(); }; requestAnimationFrame(f); });
+  sfx('buy'); buzz([20, 30, 60]); top.ring(x, y, 300, '#FFCB1F'); top.ring(x, y, 210, '#FF4F6D', .1); top.burst(x, y, 70, 640);
+  await wait(1300); e.classList.add('bye'); await wait(260); e.hidden = true;
+}
+
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let playing = false;
 export async function playLevelUps() {

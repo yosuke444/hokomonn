@@ -1,11 +1,12 @@
 import { CFG } from './config.js';
-import { S, DEBUG, load, save, saveSoon, reset, on, level, progress, addSteps, rollDay, slot } from './state.js';
+import { S, DEBUG, load, save, saveSoon, flush, reload, reset, on, level, progress, addSteps, walk, importHealth, rollDay, slot } from './state.js';
 import { startSteps, startHeading } from './steps.js';
 import { GameMap } from './map.js';
 import { nearby, searchWord, route, onRoute, dist, fmtDist } from './places.js';
 import { figure } from './art.js';
 import { itemsOf } from './catalog.js';
-import { initFx, playLevelUps, coinPop, destBurst } from './fx.js';
+import { parseHealth } from './health.js';
+import { initFx, playLevelUps, coinPop, destBurst, welcomeSteps } from './fx.js';
 import { initSound, sfx, buzz } from './sound.js';
 import { initDress, close as closeSheet, render as renderDress } from './dress.js';
 import { ICON } from './icons.js';
@@ -13,7 +14,11 @@ import { ICON } from './icons.js';
 const $ = s => document.querySelector(s);
 let gm, pos = null, posAt = 0, line = null, routing = false, lastRoute = 0, mode = 'map', gpsHead = null, compass = false, motionAlive = false, searchNo = 0;
 
-function toast(t, ms = 4200) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); }
+// お知らせは重ねず順番に出す。次が待っているときは早めに切り上げる
+const toasts = []; let toastAt = 0, toastT = 0;
+function toast(t, ms = 4200) { if (toasts.some(x => x.t === t)) return; toasts.push({ t, ms }); toasts.length === 1 ? showToast() : armToast(); }
+function showToast() { const e = $('#toast'), x = toasts[0]; if (!x) return e.classList.remove('on'); e.textContent = x.t; e.classList.add('on'); toastAt = Date.now(); armToast(); }
+function armToast() { clearTimeout(toastT); toastT = setTimeout(() => { toasts.shift(); showToast(); }, Math.max(0, toastAt + (toasts.length > 1 ? 2400 : toasts[0].ms) - Date.now())); }
 document.querySelectorAll('[data-i]').forEach(e => { e.insertAdjacentHTML('afterbegin', ICON[e.dataset.i]); });
 
 // ---- 画面下の表示 ----
@@ -36,10 +41,21 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setMode
 function walked(n) {
   if (!S.home || !pos || Date.now() - posAt > CFG.GPS_MAX_AGE_MS) return;
   if (dist(pos, S.home) <= CFG.HOME_RADIUS_M) return;
-  addSteps(n);
+  walk(n);
 }
-on('steps', n => { if (mode === 'map' && $('#levelup').hidden) coinPop($('#coins'), n); });
-on('change', hud); on('outfit', hudMon); on('levelup', () => playLevelUps());
+// ---- ショートカットから届いた歩数。場所は分からないので「家から離れているとき」の条件はかけない ----
+let holding = false, inbox = null, started = false;
+function readHash() { const h = parseHealth(location.hash); if (!h) return; history.replaceState(null, '', location.pathname + location.search); inbox = h; if (started) takeHealth(); }
+async function takeHealth() {
+  const h = inbox; inbox = null; if (!h || holding) return;
+  if (h.error) return toast('ショートカットの歩数を読めませんでした。日付と歩数の設定を確認してください。', 9000);
+  holding = true; const r = importHealth(h.days); // 先に記録してから演出する
+  if (r.total) await welcomeSteps(r.total); else toast(r.first ? 'ヘルスケアとつながりました。次からは、とじている間の歩数も入ります。' : '新しい歩数はありませんでした', 6000);
+  holding = false; if (level() > S.shownLevel) playLevelUps(); if (inbox) takeHealth();
+}
+readHash(); addEventListener('hashchange', readHash);
+on('steps', n => { if (!holding && mode === 'map' && $('#levelup').hidden) coinPop($('#coins'), n); });
+on('change', hud); on('outfit', hudMon); on('levelup', () => { if (!holding) playLevelUps(); });
 document.addEventListener('levelshown', saveSoon);
 on('savefail', () => toast('この端末ではセーブできません。閉じると記録が消えます。', 9000));
 
@@ -113,9 +129,10 @@ $('#start').onclick = async () => {
     gm = new GameMap($('#map'), { onPick: choose, onPan: () => document.body.classList.add('panned') });
     inset(); addEventListener('resize', inset);
     gm.onFail = () => toast('地図を読み込めません。通信状態を確認してください。', 7000);
-  } catch { toast('この端末では地図を表示できません(WebGLが使えません)。', 9000); return; }
+  } catch { toast('この端末では地図を表示できません(WebGLが使えません)。', 9000); started = true; takeHealth(); return; }
   if (S.home) { gm.setHome(S.home); gm.m.jumpTo({ center: [S.home.lng, S.home.lat] }); }
   if (S.dest) { gm.setDest(S.dest); destBar(); }
+  started = true; if (inbox) takeHealth(); else if (level() > S.shownLevel) playLevelUps();
   if (DEBUG) globalThis.__game = { gm, S, addSteps, walked, choose, save };
   const m = await motion; await head;
   if (!navigator.geolocation) toast('この端末は位置情報に対応していません。', 9000);
@@ -123,10 +140,9 @@ $('#start').onclick = async () => {
   if (m === 'denied') toast('歩数を数えるには「モーションと方向」の許可が必要です。', 9000);
   else setTimeout(() => { if (!motionAlive && !DEBUG) toast('この端末では歩数を数えられません。スマートフォンで開いてください。', 9000); }, 6000);
   keepAwake(); navigator.storage?.persist?.().catch(() => {});
-  if (level() > S.shownLevel) playLevelUps();
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { rollDay(); if (gm) keepAwake(); } });
-addEventListener('pagehide', save); setInterval(rollDay, 30000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else { reload(); rollDay(); if (gm) keepAwake(); } });
+addEventListener('pagehide', flush); setInterval(rollDay, 30000);
 
 if (DEBUG) { // ?debug を付けて開いたときだけ出る確認用ボタン(セーブは本番と別)
   const d = document.createElement('div'); d.id = 'debug'; d.innerHTML = '<button data-a="t">確認用</button><button data-a="1">+1歩</button><button data-a="500">+500歩</button><button data-a="up">次のLvへ</button><button data-a="mon">次の30の倍数Lvへ</button><button data-a="coin">+3万コイン</button><button data-a="reset">最初から</button>'; document.body.append(d);

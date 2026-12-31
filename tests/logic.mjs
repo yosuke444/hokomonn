@@ -25,6 +25,22 @@ st.S.day = '2000-01-01'; st.rollDay(); assert.equal(st.S.steps, 0);
 { const c = st.S.coins, l = st.level(); st.addSteps(10000); assert.equal(st.level(), l + 2); assert.equal(st.S.coins, c + 10000 + 4000, '2レベルぶん'); }
 st.save(); const xp = st.S.xp; st.load(); assert.equal(st.S.xp, xp); assert.equal(st.statusOf(shop), 'owned');
 
+// ショートカット連携
+const { parseHealth } = await import('../js/health.js');
+const D = k => { const d = new Date(); d.setDate(d.getDate() - k); return st.today(d); }, enc = s => '#steps=' + encodeURIComponent(s);
+assert.equal(parseHealth(''), null); assert.equal(parseHealth('#x'), null);
+assert.deepEqual(parseHealth(enc('2026/12/30 0:00\n2026/12/31 0:00;8123\n5,000 歩')).error, undefined);
+{ const [y, m, d] = D(0).split('-'), p = parseHealth(enc(`${y}年${+m}月${+d}日 0:00\n${y}/${+m}/${+d} 9:12;120.6\n1,000 count`)); assert.deepEqual(p.days, { [D(0)]: 1120 }); }
+assert(parseHealth(enc('2026/12/30;1\n2')).error); assert(parseHealth('#steps=8000').error); assert(parseHealth(enc('Dec 30;1')).error); assert.deepEqual(parseHealth(enc(';')).days, {});
+{ st.reset(); st.walk(300); let x = st.S.xp;
+  let r = st.importHealth({ [D(1)]: 9000, [D(0)]: 2000 }); assert.deepEqual(r, { first: true, total: 0 }); assert.equal(st.S.xp, x, 'つなぐ前は数えない');
+  r = st.importHealth({ [D(1)]: 9000, [D(0)]: 2500 }); assert.equal(r.total, 500); assert.equal(st.S.steps, 800);
+  assert.equal(st.importHealth({ [D(0)]: 2500 }).total, 0, '同じ歩数を二度渡さない');
+  st.walk(100); assert.equal(st.importHealth({ [D(0)]: 2600 }).total, 0, '画面で数えたぶんと重複しない'); assert.equal(st.importHealth({ [D(0)]: 2700 }).total, 100);
+  st.S.linked = D(5); const t = st.S.steps, c = st.S.coins; r = st.importHealth({ [D(3)]: 6000, [D(2)]: 7000, [D(0)]: 2800, [D(6)]: 9999, [D(-1)]: 5000 });
+  assert.equal(r.total, 13100); assert.equal(st.S.steps, t + 100, '過去の日は今日の歩数に入れない'); assert.equal(st.S.coins, c + 13100 + 2 * 2000);
+  st.save(); st.load(); assert.equal(st.importHealth({ [D(3)]: 6000, [D(2)]: 7000 }).total, 0, '再読み込み後も二度渡さない'); }
+
 assert.deepEqual(decode6('_izlhA~rlgdF_{geC~ywl@_kwzCn`{nI'), [[-120.2, 38.5], [-120.95, 40.7], [-126.453, 43.252]]);
 const o = onRoute({ lat: 35, lng: 139.0005 }, [[139, 35], [139.001, 35], [139.001, 35.001]]); assert(o.off < .1); assert(Math.abs(o.left - 156) < 3);
 assert(Math.abs(dist({ lat: 35, lng: 139 }, { lat: 35.001, lng: 139 }) - 111.2) < .2);
