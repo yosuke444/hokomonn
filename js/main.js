@@ -63,7 +63,7 @@ function drawList(L) {
 async function find(word) {
   if (!pos && !word) return showList('<p class="msg">現在地を待っています</p>');
   const n = ++searchNo; showList('<p class="msg wait"><i></i><i></i><i></i></p>');
-  try { const c = gm.center(), L = word ? await searchWord(word, c, pos || c) : await nearby(pos); if (n !== searchNo || !gm.picking) return; drawList(L); if (word && L.length) gm.fit([...L.slice(0, 8).map(p => [p.lng, p.lat]), ...(pos ? [[pos.lng, pos.lat]] : [])], pad()); document.body.classList.toggle('panned', !gm.follow); }
+  try { const c = gm.center(), L = word ? await searchWord(word, c, pos || c, gm.tilePlaces()) : await nearby(pos, gm.tilePlaces()); if (n !== searchNo || !gm.picking) return; drawList(L); if (word && L.length) gm.fit([...L.slice(0, 8).map(p => [p.lng, p.lat]), ...(pos ? [[pos.lng, pos.lat]] : [])], pad()); document.body.classList.toggle('panned', !gm.follow); }
   catch { if (n === searchNo) showList('<p class="msg">検索サーバーにつながりません。少し待ってからもう一度試してください。</p>'); }
 }
 const pad = () => ({ top: 110, left: 50, right: 50, bottom: 46 });

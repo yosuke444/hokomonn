@@ -25,7 +25,10 @@ export function genreOf(t = {}) {
   for (const k of ['railway', 'amenity', 'shop', 'leisure', 'tourism']) { const n = t[k] && TAG2NAME.get(`${k}=${t[k]}`); if (n) return n; }
   return t.shop ? 'お店' : t.tourism ? '観光' : t.leisure ? 'レジャー' : t.historic ? '史跡' : '施設';
 }
-const tagsForWord = w => GENRES.filter(([n, , s]) => n.split('・').includes(w) || n === w || s.split(' ').includes(w)).map(g => g[1]);
+const genresForWord = w => GENRES.filter(([n, , s]) => n.split('・').includes(w) || n === w || s.split(' ').includes(w));
+// 地図データの施設は種類が値だけ(cafe など)で入っている
+const VALUE2NAME = new Map(GENRES.map(g => [g[1].split('=')[1], g[0]]));
+export const genreOfValue = (...v) => v.map(x => VALUE2NAME.get(x)).find(Boolean) || '施設';
 
 async function getJSON(url, ms, opt = {}) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
@@ -44,32 +47,39 @@ function tidy(list, me) {
 }
 const fromOSM = e => ({ name: e.tags?.['name:ja'] || e.tags?.name || e.tags?.brand || genreOf(e.tags), genre: genreOf(e.tags), lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon });
 
-export async function nearby(me) {
+// local = いま読み込み済みの地図に載っている施設。十分あれば通信せずに済ませる
+export async function nearby(me, local) {
+  const here = tidy(local.filter(p => dist(me, p) < CFG.SEARCH_RADIUS_M * 3), me);
+  if (here.length >= CFG.LOCAL_ENOUGH) return here;
   let list = [];
+  try {
   // 近い輪から探し、少なければ広げる
   for (const r of [CFG.SEARCH_RADIUS_M / 3 | 0, CFG.SEARCH_RADIUS_M, CFG.SEARCH_RADIUS_M * 3]) {
     const a = `(around:${r},${me.lat},${me.lng})`;
     list = await overpass(`[out:json][timeout:15];(nwr${a}[name][shop];nwr${a}[name][amenity];nwr${a}[name][leisure];nwr${a}[name][tourism];nwr${a}[name][historic];node${a}[name][railway=station];);out tags center 400;`);
-    if (list.length >= 15) break;
+    if (list.length >= CFG.LOCAL_ENOUGH) break;
   }
-  return tidy(list.map(fromOSM), me);
+  } catch (e) { if (!here.length) throw e; }
+  return tidy([...here, ...list.map(fromOSM)], me);
 }
-export async function searchWord(word, center, me) {
+export async function searchWord(word, center, me, local) {
+  const genres = genresForWord(word), names = new Set(genres.map(g => g[0])), lw = word.toLowerCase();
+  const here = local.filter(p => names.has(p.genre) || p.name.toLowerCase().includes(lw));
   const a = `(around:${CFG.SEARCH_WORD_RADIUS_M},${center.lat},${center.lng})`;
   const re = word.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]/g, ' ');
   let list = [], failed = null;
   try {
-    const tags = tagsForWord(word).map(t => { const [k, v] = t.split('='); return `nwr${a}[${k}=${v}];`; }).join('');
-    const names = ['shop', 'amenity', 'leisure', 'tourism', 'historic', 'railway', 'office', 'building'].map(k => `nwr${a}[${k}][name~"${re}",i];`).join('');
-    list = tidy((await overpass(`[out:json][timeout:15];(${tags}${names});out tags center 400;`)).map(fromOSM), me);
+    const tags = genres.map(([, t]) => { const [k, v] = t.split('='); return `nwr${a}[${k}=${v}];`; }).join('');
+    const named = ['shop', 'amenity', 'leisure', 'tourism', 'historic', 'railway', 'office', 'building'].map(k => `nwr${a}[${k}][name~"${re}",i];`).join('');
+    list = (await overpass(`[out:json][timeout:15];(${tags}${named});out tags center 400;`)).map(fromOSM);
   } catch (e) { failed = e; }
-  if (list.length) return list;
+  if (list.length) return tidy([...here, ...list], me);
   // 住所・地名など、上で見つからないものは地名検索へ
   const dy = CFG.SEARCH_WORD_RADIUS_M / 111000, dx = dy / Math.cos(center.lat * Math.PI / 180);
   try {
     const r = await getJSON('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q: word, format: 'jsonv2', limit: 40, bounded: 1, 'accept-language': 'ja', viewbox: [center.lng - dx, center.lat + dy, center.lng + dx, center.lat - dy].join(',') }), 12000);
-    return tidy(r.map(p => ({ name: p.name || p.display_name.split(',')[0], genre: genreOf({ [p.category]: p.type }), lat: +p.lat, lng: +p.lon })), me);
-  } catch (e) { throw failed || e; }
+    return tidy([...here, ...r.map(p => ({ name: p.name || p.display_name.split(',')[0], genre: genreOf({ [p.category]: p.type }), lat: +p.lat, lng: +p.lon }))], me);
+  } catch (e) { if (here.length) return tidy(here, me); throw failed || e; }
 }
 
 export function decode6(str) {

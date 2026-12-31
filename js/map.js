@@ -1,6 +1,7 @@
 // 地図。道も塗りの帯として描き、縁取り(線)は使わない
 import { CFG } from './config.js';
 import { ell } from './art-base.js';
+import { genreOfValue } from './places.js';
 /* global maplibregl */
 
 const road = (id, classes, color, w) => ({ id, type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', classes]], layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -73,6 +74,8 @@ export class GameMap {
   setHome(p) { this.homeM.setLngLat([p.lng, p.lat]).addTo(this.m); }
   recenter() { this.follow = true; if (this.pos) this.m.easeTo({ center: [this.pos.lng, this.pos.lat], zoom: Math.max(this.m.getZoom(), CFG.MAP_ZOOM - 1), duration: 500 }); }
   center() { const c = this.m.getCenter(); return { lat: c.lat, lng: c.lng }; }
+  // 読み込み済みの地図に載っている施設
+  tilePlaces() { if (!this.ready || !this.m.getSource('omt')) return []; return this.m.querySourceFeatures('omt', { sourceLayer: 'poi' }).filter(f => f.properties.name && f.geometry.type === 'Point').map(f => ({ name: f.properties['name:ja'] || f.properties.name, genre: genreOfValue(f.properties.subclass, f.properties.class), lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })); }
   setPlaces(list) { this.places = list; this.when(() => this.m.getSource('pins').setData(fc(list.map(pt)))); }
   setDest(p) { if (!p) return this.destM.remove(); this.destM.setLngLat([p.lng, p.lat]).addTo(this.m); const d = this.destM.getElement().firstChild; d.classList.remove('fall'); void d.offsetWidth; d.classList.add('fall'); }
   setRoute(line) { this.when(() => this.m.getSource('route').setData(fc(line ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } }] : []))); }

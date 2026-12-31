@@ -23,6 +23,7 @@ export const CFG = {
   STEP_WARMUP: 5,             // 【仮】連続でこの歩数を検出したら歩行と認める(検出分はさかのぼって加算)
   SEARCH_RADIUS_M: 1000,      // 【仮】単語なしで周辺を探す半径
   SEARCH_WORD_RADIUS_M: 5000, // 【仮】単語検索の半径
+  LOCAL_ENOUGH: 15,           // 【仮】地図に載っている施設がこれだけあれば、追加の検索をしない
   SEARCH_LIMIT: 60,           // 【仮】一度に出す施設の数
   REROUTE_M: 40,              // 【仮】ルートからこれだけ外れたら引き直す
   REROUTE_MIN_MS: 20000,      // 【仮】引き直しの最短間隔

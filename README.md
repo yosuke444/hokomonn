@@ -16,4 +16,4 @@
 
 検査: `node tests/catalog.mjs && node tests/logic.mjs`
 
-外部サービス: 地図 OpenFreeMap / 検索 Overpass・Nominatim / ルート FOSSGIS OSRM・Valhalla(すべて OpenStreetMap のデータ)。いずれも無料の公共サーバーで、大量アクセスには向かない。地図の描画は MapLibre GL JS(`vendor/`)。
+外部サービス: 地図 OpenFreeMap / 検索 地図データ内の施設 → Overpass → Nominatim / ルート FOSSGIS OSRM・Valhalla(すべて OpenStreetMap のデータ)。いずれも無料の公共サーバーで、大量アクセスには向かない。地図の描画は MapLibre GL JS(`vendor/`)。
