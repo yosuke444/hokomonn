@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ホコモンウォーク</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5B35C9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ホコモン">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;900&display=swap">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-mode="map">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="link"><path fill-rule="evenodd" d="M-6-5H6A5 5 0 0 1 6 5H-6A5 5 0 0 1-6-5ZM-5-2A2 2 0 0 0-5 2H5A2 2 0 0 0 5-2Z"/></g>
+  <g id="strand"><g fill="#6E6886"><use href="#link" x="-60"/><use href="#link" x="-36"/><use href="#link" x="-12"/><use href="#link" x="12"/><use href="#link" x="36"/><use href="#link" x="60"/></g><g fill="#A9A4BF"><rect x="-55" y="-2" width="14" height="4.500" rx="2.200"/><rect x="-31" y="-2" width="14" height="4.500" rx="2.200"/><rect x="-7" y="-2" width="14" height="4.500" rx="2.200"/><rect x="17" y="-2" width="14" height="4.500" rx="2.200"/><rect x="41" y="-2" width="14" height="4.500" rx="2.200"/></g></g>
+  <g id="chain"><use href="#strand" transform="translate(50 50) rotate(38)"/><use href="#strand" transform="translate(50 50) rotate(-38)"/></g>
+</defs></svg>
+
+<main id="map-view">
+  <div id="map"></div>
+  <div id="dest"><span id="dest-n"></span><b id="dest-d"></b><button type="button" id="dest-x" data-i="x" aria-label="目的地を消す"></button></div>
+  <form id="search"><input id="word" type="search" enterkeyhint="search" autocomplete="off" placeholder="単語で検索" aria-label="施設を単語で検索"><button data-i="find" aria-label="検索"></button></form>
+  <div id="bottom">
+    <button type="button" id="aim" data-i="aim" aria-label="現在地にもどる"></button>
+    <div id="hud">
+      <div id="hud-mon"></div>
+      <button type="button" id="go" data-i="flag">目的地</button>
+      <div id="lvbox"><p><small>レベル</small><b id="lv">1</b><span id="xp"></span></p><div id="bar" role="progressbar" aria-label="次のレベルまで" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+      <div class="num c1" data-i="coin"><small>コイン</small><b id="coins">0</b></div>
+      <div class="num c2" data-i="foot"><small>今日の歩数</small><b id="steps">0</b></div>
+    </div>
+    <div id="pick"><header><h2>目的地をえらぶ</h2><button type="button" id="pick-x" data-i="x" aria-label="とじる"></button></header><div id="places"></div></div>
+  </div>
+</main>
+
+<main id="dress">
+  <header id="who">
+    <button type="button" id="prev" data-i="l" aria-label="前のスロット"></button>
+    <div><input id="name" placeholder="名前をつける" aria-label="名前" autocomplete="off"><p><span id="slot-no"></span><b id="slot-t"></b></p></div>
+    <button type="button" id="next" data-i="r" aria-label="次のスロット"></button>
+  </header>
+  <div id="stage"><div id="cats-l" class="cats"></div><div id="stage-mid"><div id="stage-fig"></div></div><div id="cats-r" class="cats"></div></div>
+  <section id="sheet" hidden><header><h2 id="sheet-t"></h2><span id="sheet-coin"></span><button type="button" id="sheet-x" data-i="x" aria-label="とじる"></button></header><div id="grid"><div id="grid-in"></div></div></section>
+</main>
+
+<nav id="tabs"><button type="button" data-mode="map" data-i="map" aria-pressed="true">マップ</button><button type="button" data-mode="dress" data-i="shirt" aria-pressed="false">着せ替え</button></nav>
+<div id="wipe"></div>
+<dialog id="ask"></dialog>
+<div id="levelup" role="dialog" aria-label="レベルアップ" hidden></div>
+<canvas id="fx"></canvas>
+<div id="toast" role="status"></div>
+
+<section id="title">
+  <h1><span>ホコモン</span><span>ウォーク</span></h1>
+  <div id="title-mons"></div>
+  <button type="button" id="start">はじめる</button>
+</section>
+<script src="vendor/maplibre-gl.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

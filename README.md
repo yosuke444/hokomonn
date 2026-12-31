@@ -1,0 +1,19 @@
+# ホコモンウォーク
+
+歩いてレベルとコインをため、モンスターを着せ替えるブラウザゲーム。ビルド不要の静的サイト。
+
+- 位置情報とモーションセンサーを使うため、**HTTPS** で配信してスマートフォンで開く(`localhost` なら PC でも可)
+- 手元で開く: `python3 -m http.server 8000` → `http://localhost:8000/`
+- `?debug` を付けて開くと、歩数やレベルを進める確認用ボタンが出る(セーブは本番と別)
+
+| 場所 | 内容 |
+|---|---|
+| `js/config.js` | ゲームの数値。企画書の値と【仮】の値を分けてある |
+| `js/catalog.js` | 解禁表・色・形と柄の一覧。並びがセーブデータのIDになるので、公開後に順番を変えない |
+| `js/art-monster.js` `js/art-items.js` | 絵(塗りの面だけで描き、線は使わない) |
+| `js/fx.js` `js/sound.js` | 演出と効果音 |
+| `js/places.js` `js/map.js` | 施設検索・徒歩ルート・地図 |
+
+検査: `node tests/catalog.mjs && node tests/logic.mjs`
+
+外部サービス: 地図 OpenFreeMap / 検索 Overpass・Nominatim / ルート FOSSGIS OSRM・Valhalla(すべて OpenStreetMap のデータ)。いずれも無料の公共サーバーで、大量アクセスには向かない。地図の描画は MapLibre GL JS(`vendor/`)。
