@@ -1,4 +1,6 @@
 // 粒の演出エンジンとレベルアップ演出。形はすべて塗り。【仮】
+import { CFG } from './config.js';
+import { ICON } from './icons.js';
 import { S, level } from './state.js';
 import { unlocksAt, itemName, CATS } from './catalog.js';
 import { figure, thumb } from './art.js';
@@ -63,6 +65,7 @@ async function levelUp(lv) {
   box.innerHTML = `<div class="rays"></div><div class="rays two"></div><canvas></canvas><div class="lv-in">
     <div class="lv-word" aria-label="レベルアップ">${[...'レベルアップ!'].map((c, i) => `<b style="--i:${i}">${c}</b>`).join('')}</div>
     <div class="lv-num"><span class="from">Lv.${(lv - 1).toLocaleString()}</span><span class="to">Lv.${lv.toLocaleString()}</span></div>
+    <div class="lv-coin">${ICON.coin}<span>+${CFG.LEVELUP_COINS.toLocaleString()} コイン</span></div>
     <div class="lv-fig"><i class="glow"></i>${figure(S.slots[S.slot].wear, { live: true })}</div>
     <div class="lv-items ${mon ? 'with-mon' : ''}">${mon ? `<div class="lv-mon"><i class="glow"></i><div class="mon-art">${thumb(mon)}</div><p>新しいモンスター</p></div>` : ''}
       ${list.length ? `<p class="lv-cap">購入できるアイテムがふえた!</p><div class="lv-row">${list.map(i => `<div class="lv-card"><div class="art">${thumb(i)}</div><small>${cat(i)}</small><span>${itemName(i)}</span></div>`).join('')}</div>` : ''}</div>
@@ -82,6 +85,9 @@ async function levelUp(lv) {
   // 3. 文字が1つずつ叩きつけられ、数字が入れ替わる
   box.classList.add('word'); for (let i = 0; i < 3; i++) setTimeout(() => { back.cannon(-10, H * .9, 1); back.cannon(W + 10, H * .9, -1); }, 200 + i * 620);
   await wait(calm ? 200 : 950); box.classList.add('num'); sfx('stamp'); buzz(90); const [nx, ny] = mid(box.querySelector('.lv-num')); back.ring(nx, ny, 260, '#FFFFFF'); back.burst(nx, ny, 60, 620, { cols: ['#FFCB1F', '#FFFFFF'] });
+  // もらえるコインがはじけ出る
+  await wait(calm ? 100 : 480); box.classList.add('coin'); sfx('buy'); buzz([20, 30, 60]); const [kx, ky] = mid(box.querySelector('.lv-coin')); back.ring(kx, ky, 220, '#FFCB1F');
+  for (let i = 0; i < (calm ? 8 : 46); i++) back.add({ x: kx, y: ky, vx: rnd(-520, 520), vy: rnd(-760, -160), g: 1150, k: 'coin', c: '#FFB800', s: rnd(8, 14), sp: rnd(8, 16), life: rnd(1.1, 1.9) });
   // コインの雨と花火は閉じるまで続く
   let alive = true;
   (async () => { while (alive) { if (!document.hidden) { back.firework(rnd(.1, .9) * W, rnd(.08, .5) * H); if (!calm) for (let i = 0; i < 7; i++) back.add({ x: rnd(0, W), y: -20, vy: rnd(120, 260), g: 240, k: pick(['coin', 'paper', 's']), c: pick(COL), s: rnd(6, 11), sp: rnd(5, 12), vr: rnd(-4, 4), life: 3.6, t: -rnd(0, .5) }); } await wait(calm ? 1600 : rnd(330, 620)); } })();

@@ -48,7 +48,9 @@ export function rollDay() { const d = today(); if (S.day !== d) { S.day = d; S.s
 
 export function addSteps(n) {
   rollDay();
+  const before = level();
   S.steps += n; S.xp += n * CFG.XP_PER_STEP; S.coins += n * CFG.COIN_PER_STEP;
+  S.coins += (level() - before) * CFG.LEVELUP_COINS; // 演出の途中で閉じても失わないよう、到達した瞬間に渡す
   emit('steps', n); emit('change'); saveSoon();
   if (level() > S.shownLevel) emit('levelup');
 }

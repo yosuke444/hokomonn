@@ -14,14 +14,15 @@ assert.equal(walk(0, 60, 0, .5), 0, '静止で数えない'); assert.equal(walk(
 st.load(); assert.equal(st.level(), 1);
 let ups = 0; st.on('levelup', () => ups++);
 st.addSteps(4999); assert.equal(st.level(), 1); assert.equal(ups, 0);
-st.addSteps(1); assert.equal(st.level(), 2); assert.equal(ups, 1); assert.equal(st.S.coins, 5000); assert.equal(st.S.steps, 5000);
+st.addSteps(1); assert.equal(st.level(), 2); assert.equal(ups, 1); assert.equal(st.S.coins, 7000, '5000歩+レベルアップ2000'); assert.equal(st.S.steps, 5000);
 const shop = itemsOf('hat')[0], lock = unlocksAt(3)[0], u2 = unlocksAt(2);
 assert.equal(st.statusOf(shop), 'buy'); assert.equal(st.statusOf(lock), 'lock'); u2.forEach(i => assert.equal(st.statusOf(i), 'buy'));
-assert.equal(st.wear('hat', shop.id), false); assert(st.buy(shop)); assert.equal(st.S.coins, 2000); assert(st.wear('hat', shop.id));
+assert.equal(st.wear('hat', shop.id), false); assert(st.buy(shop)); assert.equal(st.S.coins, 4000); st.S.coins = 2999; assert(st.wear('hat', shop.id));
 assert.equal(st.buy(u2[0]), false, 'コイン不足'); assert.equal(st.buy(lock), false);
 const m30 = unlocksAt(30).find(i => i.cat === 'monster'); assert.equal(st.statusOf(m30), 'lock'); st.S.xp = 29 * 5000; assert.equal(st.statusOf(m30), 'owned');
 assert(st.wear('monster', null)); st.setSlot(-1); assert.equal(st.S.slot, 9); st.setSlot(10); assert.equal(st.S.slot, 0);
 st.S.day = '2000-01-01'; st.rollDay(); assert.equal(st.S.steps, 0);
+{ const c = st.S.coins, l = st.level(); st.addSteps(10000); assert.equal(st.level(), l + 2); assert.equal(st.S.coins, c + 10000 + 4000, '2レベルぶん'); }
 st.save(); const xp = st.S.xp; st.load(); assert.equal(st.S.xp, xp); assert.equal(st.statusOf(shop), 'owned');
 
 assert.deepEqual(decode6('_izlhA~rlgdF_{geC~ywl@_kwzCn`{nI'), [[-120.2, 38.5], [-120.95, 40.7], [-126.453, 43.252]]);

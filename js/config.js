@@ -3,6 +3,7 @@ export const CFG = {
   // ---- 企画書で決まっている値 ----
   STEPS_PER_LEVEL: 5000,
   COIN_PER_STEP: 1,
+  LEVELUP_COINS: 2000,
   ITEM_PRICE: 3000,
   MONSTER_PRICE: 0,
   MAX_CONTENT_LEVEL: 10000, // アイテム追加の上限。レベル自体に上限はない
